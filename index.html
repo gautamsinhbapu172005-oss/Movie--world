@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#090909">
+<title>Movie World</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{--gold:#e6bd62;--bg:#090909;--panel:#191919;--muted:#aaa}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:white;font-family:Arial,system-ui,sans-serif}
+header{padding:25px 18px;background:linear-gradient(135deg,#211909,#090909);border-bottom:1px solid #554321}
+.brand{color:var(--gold);font-size:27px;font-weight:900;letter-spacing:2px}.sub{color:#b8a477;font-size:12px;margin-top:7px}
+main{max-width:850px;margin:auto;padding:16px}.search{width:100%;padding:16px;border:1px solid #765b2b;border-radius:13px;background:#171717;color:white;font-size:16px}
+h2{color:var(--gold);font-size:19px;margin:25px 0 14px}.chips{display:flex;gap:9px;overflow-x:auto;padding-bottom:8px}
+.chip{flex-shrink:0;padding:10px 17px;border:1px solid #765b2b;border-radius:25px;background:#17130b;color:var(--gold)}
+.chip.active{background:var(--gold);color:#17120a}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.movie{background:var(--panel);border:1px solid #382d1b;border-radius:15px;overflow:hidden}
+.poster{height:190px;display:flex;align-items:center;justify-content:center;text-align:center;padding:12px;background:radial-gradient(circle at 50% 25%,#80602a,#21190b 55%,#0d0d0d);color:#f6d88e;font-size:21px;font-weight:bold}
+.info{padding:12px}.meta{color:var(--muted);font-size:12px;margin:7px 0 12px}
+button{cursor:pointer;font-weight:bold}.action{padding:10px 12px;border-radius:9px;border:1px solid #765b2b;background:#292318;color:var(--gold)}
+.details-btn{background:var(--gold);color:#17120a;border:0;margin-right:5px}
+nav{position:sticky;bottom:0;display:flex;justify-content:space-around;background:#111;border-top:1px solid #554321;padding:13px 5px;z-index:2}
+nav button{background:none;border:0;color:var(--gold);font-size:14px}.empty{color:#aaa;padding:15px 0}
+.modal{display:none;position:fixed;inset:0;z-index:5;background:#000e;align-items:center;justify-content:center;padding:18px}
+.modal-box{width:100%;max-width:400px;max-height:85vh;overflow:auto;background:#191919;border:1px solid #765b2b;border-radius:18px;padding:20px}
+.close{float:right;background:none;border:0;color:white;font-size:23px}.note{color:#999;font-size:12px;line-height:1.6;margin:22px 0}
+@media(min-width:600px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.poster{height:230px}}
+</style>
+</head>
+<body>
+<header><div class="brand">✦ MOVIE WORLD</div><div class="sub">WATCH • ENJOY • ANYTIME • ALL LANGUAGES</div></header>
+<main>
+<input id="search" class="search" placeholder="🔍 Search your favourite movies..." oninput="render()">
+<h2>Explore Languages</h2><div class="chips" id="languages"></div>
+<h2 id="heading">Popular Picks</h2><div class="grid" id="movies"></div>
+<h2>⭐ My Favourites</h2><div class="grid" id="favourites"></div>
+<p class="note">Movie World is a movie discovery demo. Use official streaming platforms to watch films. Posters and real account login require additional services.</p>
+</main>
+<nav><button onclick="home()">⌂ Home</button><button onclick="searchFocus()">⌕ Search</button><button onclick="showFavs()">★ Favourites</button></nav>
+<div class="modal" id="details"><div class="modal-box"><button class="close" onclick="closeDetails()">✕</button><div class="poster" id="detailPoster"></div><h2 id="detailTitle"></h2><p id="detailMeta" class="meta"></p><p id="detailDescription"></p><button class="action" id="detailFav"></button> <button class="action" id="watchButton">Find Official Watch Options</button></div></div>
+<script>
+const data=[
+{title:"Interstellar",language:"English",genre:"Sci-Fi",year:"2014",description:"A science fiction adventure about space, exploration and humanity."},
+{title:"3 Idiots",language:"Hindi",genre:"Comedy",year:"2009",description:"A comedy-drama about friendship, college life and learning."},
+{title:"Kantara",language:"Kannada",genre:"Drama",year:"2022",description:"A dramatic story inspired by local culture and traditions."},
+{title:"RRR",language:"Telugu",genre:"Action",year:"2022",description:"An action drama about friendship and courage."},
+{title:"Chhello Show",language:"Gujarati",genre:"Drama",year:"2021",description:"A coming-of-age story about a young film enthusiast."},
+{title:"Jawan",language:"Hindi",genre:"Action",year:"2023",description:"An action thriller featuring a mysterious mission."},
+{title:"Spider-Man: No Way Home",language:"English",genre:"Action",year:"2021",description:"A superhero adventure involving multiple dimensions."},
+{title:"Premam",language:"Malayalam",genre:"Romance",year:"2015",description:"A coming-of-age romantic drama."},
+{title:"Carry On Jatta",language:"Punjabi",genre:"Comedy",year:"2012",description:"A Punjabi comedy full of misunderstandings."},
+{title:"Your Name",language:"Japanese",genre:"Animation",year:"2016",description:"An animated fantasy about two people connected by a mystery."}
+];
+const languages=["All","Hindi","English","Gujarati","Tamil","Telugu","Malayalam","Kannada","Punjabi","Japanese"];
+let filter="All";let favorites=JSON.parse(localStorage.getItem("mw_favs")||"[]");
+function card(m){return `<article class="movie"><div class="poster">✦<br>${m.title}</div><div class="info"><b>${m.title}</b><div class="meta">${m.language} · ${m.genre} · ${m.year}</div><button class="action details-btn" onclick="openDetails('${m.title}')">Details</button><button class="action" onclick="toggleFav('${m.title}')">${favorites.includes(m.title)?"★ Saved":"☆ Favourite"}</button></div></article>`}
+function renderLanguages(){document.getElementById("languages").innerHTML=languages.map(x=>`<button class="chip ${filter===x?"active":""}" onclick="setFilter('${x}')">${x}</button>`).join("")}
+function render(){let q=document.getElementById("search").value.toLowerCase();let list=data.filter(m=>(filter==="All"||m.language.toLowerCase()===filter.toLowerCase())&&(m.title+" "+m.language+" "+m.genre).toLowerCase().includes(q));document.getElementById("movies").innerHTML=list.map(card).join("")||'<p class="empty">No matching movies found.</p>';let saved=data.filter(m=>favorites.includes(m.title));document.getElementById("favourites").innerHTML=saved.map(card).join("")||'<p class="empty">No favourites saved yet.</p>';renderLanguages()}
+function setFilter(x){filter=x;render()}
+function toggleFav(t){favorites=favorites.includes(t)?favorites.filter(x=>x!==t):[...favorites,t];localStorage.setItem("mw_favs",JSON.stringify(favorites));render()}
+function openDetails(t){let m=data.find(x=>x.title===t);document.getElementById("detailPoster").innerHTML="✦<br>"+m.title;document.getElementById("detailTitle").textContent=m.title;document.getElementById("detailMeta").textContent=m.language+" · "+m.genre+" · "+m.year;document.getElementById("detailDescription").textContent=m.description;let b=document.getElementById("detailFav");b.textContent=favorites.includes(t)?"★ Saved":"☆ Add Favourite";b.onclick=()=>{toggleFav(t);b.textContent=favorites.includes(t)?"★ Saved":"☆ Add Favourite"};document.getElementById("watchButton").onclick=()=>window.open("https://www.justwatch.com/in/search?q="+encodeURIComponent(t),"_blank");document.getElementById("details").style.display="flex"}
+function closeDetails(){document.getElementById("details").style.display="none"}
+function home(){filter="All";document.getElementById("search").value="";document.getElementById("heading").textContent="Popular Picks";render();window.scrollTo({top:0,behavior:"smooth"})}
+function searchFocus(){document.getElementById("search").focus();window.scrollTo({top:0,behavior:"smooth"})}
+function showFavs(){document.getElementById("heading").textContent="My Favourites";document.getElementById("search").value="";filter="All";render();document.getElementById("favourites").scrollIntoView({behavior:"smooth"})}
+document.getElementById("details").addEventListener("click",e=>{if(e.target.id==="details")closeDetails()});
+render();if("serviceWorker"in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>{});
+</script>
+</body>
+</html>
